@@ -1,8 +1,8 @@
 apiVersion: v1
 kind: Service
 metadata:
-  name: {{ .Values.mailhog.webService.name }}
-  namespace: {{ .Values.mailhog.namespace }}
+  name: {{ .Values.mailhog.webService.name }}-ingress
+  namespace: {{ .Release.Namespace }}
   labels:
     release: {{ .Release.Name }}
     {{- with .Values.mailhog.webService.labels }}
