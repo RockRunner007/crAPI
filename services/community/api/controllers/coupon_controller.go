@@ -16,20 +16,26 @@ package controllers
 
 import (
 	"encoding/json"
-	"io/ioutil"
-	"net/http"
 	"fmt"
+	"io"
+	"log"
+	"net/http"
 
 	"crapi.proj/goservice/api/models"
 	"crapi.proj/goservice/api/responses"
 	"go.mongodb.org/mongo-driver/bson"
 )
 
-//AddNewCoupon Coupon add coupon in database
-//@params ResponseWriter, Request
-//Server have database connection
+// AddNewCoupon Coupon add coupon in database
+// @params ResponseWriter, Request
+// Server have database connection
 func (s *Server) AddNewCoupon(w http.ResponseWriter, r *http.Request) {
-	body, err := ioutil.ReadAll(r.Body)
+	body, err := io.ReadAll(r.Body)
+	defer func() {
+		if err := r.Body.Close(); err != nil {
+			log.Println("Error closing request body:", err)
+		}
+	}()
 	if err != nil {
 		responses.ERROR(w, http.StatusBadRequest, err)
 		return
@@ -41,41 +47,54 @@ func (s *Server) AddNewCoupon(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	coupon.Prepare()
+
+	existingCoupon, err := models.ValidateCode(s.Client, s.DB, bson.M{"coupon_code": coupon.CouponCode})
+	if err == nil && existingCoupon.CouponCode != "" {
+		responses.ERROR(w, http.StatusConflict, fmt.Errorf("coupon code already exists"))
+		return
+	}
+
 	savedCoupon, er := models.SaveCoupon(s.Client, coupon)
 	if er != nil {
 		responses.ERROR(w, http.StatusInternalServerError, er)
+		return
 	}
 	if savedCoupon.CouponCode != "" {
-		responses.JSON(w, http.StatusOK, "Coupon Added in database")
+		responses.JSON(w, http.StatusOK, "Coupon added in database!")
 	}
 
 }
 
-//ValidateCoupon Coupon check coupon in database, if coupon code is valid it returns
-//@return
-//@params ResponseWriter, Request
-//Server have database connection
+// ValidateCoupon Coupon check coupon in database, if coupon code is valid it returns
+// @return
+// @params ResponseWriter, Request
+// Server have database connection
 func (s *Server) ValidateCoupon(w http.ResponseWriter, r *http.Request) {
-	
+
 	//coupon := models.CouponBody{}
 	var bsonMap bson.M
 
-	body, err := ioutil.ReadAll(r.Body)
+	body, err := io.ReadAll(r.Body)
+	defer func() {
+		if err := r.Body.Close(); err != nil {
+			log.Println("Error closing request body:", err)
+		}
+	}()
 	if err != nil {
 		responses.ERROR(w, http.StatusBadRequest, err)
-		fmt.Println("No payload for ValidateCoupon", body, err)
+		log.Println("No payload for ValidateCoupon", string(body), err)
 		return
 	}
 	err = json.Unmarshal(body, &bsonMap)
 	if err != nil {
 		responses.ERROR(w, http.StatusUnprocessableEntity, err)
-		fmt.Println("Failed to read json body", err)
+		log.Println("Failed to read json body", err)
 		return
 	}
 	couponData, err := models.ValidateCode(s.Client, s.DB, bsonMap)
 
 	if err != nil {
-		fmt.Println("Error fetching Coupon", couponData, err)
+		log.Println("Error fetching Coupon", couponData, err)
 		responses.JSON(w, http.StatusInternalServerError, err)
 		return
 	}

@@ -27,18 +27,16 @@ import com.crapi.service.VehicleService;
 import com.crapi.utils.GenerateVIN;
 import com.crapi.utils.MailBody;
 import com.crapi.utils.SMTPMailServer;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.transaction.Transactional;
 import java.util.*;
-import javax.servlet.http.HttpServletRequest;
-import javax.transaction.Transactional;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 @Service
+@Slf4j
 public class VehicleServiceImpl implements VehicleService {
-
-  private static final Logger logger = LoggerFactory.getLogger(VehicleServiceImpl.class);
 
   @Autowired VehicleModelRepository vehicleModelRepository;
 
@@ -69,12 +67,12 @@ public class VehicleServiceImpl implements VehicleService {
           vehicleDetails.setOwner(user);
           vehicleDetails.setStatus(EStatus.INACTIVE);
           vehicleDetailsRepository.save(vehicleDetails);
-          logger.info("Success Owner updated in vehicle details");
+          log.info("Success Owner updated in vehicle details");
           return true;
         }
       }
     } catch (Exception e) {
-      logger.error("Fail to save vehicle details -> Message: {}", e);
+      log.error("Fail to save vehicle details -> Message: {}", e);
     }
     return false;
   }
@@ -111,6 +109,35 @@ public class VehicleServiceImpl implements VehicleService {
 
   /**
    * @param request
+   * @return CRAPIResponse after creating a new vehicle and sending details to current user
+   */
+  @Transactional
+  @Override
+  public CRAPIResponse registerVehicle(HttpServletRequest request) {
+    User user = null;
+    UserDetails userDetails = null;
+    VehicleDetails vehicleDetails = null;
+
+    user = userService.getUserFromToken(request);
+    if (user == null) {
+      return new CRAPIResponse(UserMessage.TOKEN_VERIFICATION_MISSING, 401);
+    }
+    userDetails = userDetailsRepository.findByUser_id(user.getId());
+    vehicleDetails = createVehicle();
+    if (vehicleDetails != null) {
+      smtpMailServer.sendMail(
+          user.getEmail(),
+          MailBody.newVehicleMailBody(
+              vehicleDetails,
+              (userDetails != null && userDetails.getName() != null ? userDetails.getName() : "")),
+          "Your New Vehicle In crAPI");
+      return new CRAPIResponse(UserMessage.VEHICLE_DETAILS_SENT_TO_EMAIL, 200);
+    }
+    return new CRAPIResponse(UserMessage.INTERNAL_SERVER_ERROR, 500);
+  }
+
+  /**
+   * @param request
    * @return list of vehicle of user
    */
   @Override
@@ -131,7 +158,7 @@ public class VehicleServiceImpl implements VehicleService {
         }
       }
     } catch (Exception exception) {
-      logger.error(
+      log.error(
           "Fail to get List of vehicle for user->{} -> Message: {}", user.getEmail(), exception);
     }
     throw new CRAPIExceptionHandler(
@@ -160,12 +187,13 @@ public class VehicleServiceImpl implements VehicleService {
               new VehicleLocationResponse(
                   carId,
                   (userDetails != null ? userDetails.getName() : null),
+                  (userDetails != null ? userDetails.getUser().getEmail() : null),
                   vehicleDetails.getVehicleLocation());
           return vehicleLocationForm;
         }
       }
     } catch (Exception exception) {
-      logger.error("Fail to get vehicle location-> Message: {}", exception);
+      log.error("Fail to get vehicle location-> Message: {}", exception);
     }
     return null;
   }
@@ -187,7 +215,7 @@ public class VehicleServiceImpl implements VehicleService {
         checkVehicle.setOwner(user);
         checkVehicle.setStatus(EStatus.INACTIVE);
         vehicleDetailsRepository.save(checkVehicle);
-        logger.info("Success Owner updated in vehicle details");
+        log.info("Success Owner updated in vehicle details");
         return new CRAPIResponse(UserMessage.VEHICLE_SAVED_SUCCESSFULLY, 200);
       }
     }
@@ -220,7 +248,7 @@ public class VehicleServiceImpl implements VehicleService {
     }
     smtpMailServer.sendMail(
         user.getEmail(),
-        MailBody.signupMailBody(
+        MailBody.newVehicleMailBody(
             vehicleDetails,
             (userDetails != null && userDetails.getName() != null ? userDetails.getName() : "")),
         "Welcome to crAPI");
@@ -236,7 +264,7 @@ public class VehicleServiceImpl implements VehicleService {
     if (vehicleLocation != null && !vehicleLocation.isEmpty()) {
       return vehicleLocation.get(random.nextInt(vehicleLocation.size()));
     } else {
-      logger.error("Location list is empty");
+      log.error("Location list is empty");
     }
     return new VehicleLocation("33.7967129", "-84.3909149");
   }

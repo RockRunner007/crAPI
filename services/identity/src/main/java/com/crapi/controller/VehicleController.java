@@ -22,10 +22,10 @@ import com.crapi.model.VehicleLocationResponse;
 import com.crapi.model.VehicleOwnership;
 import com.crapi.service.VehicleOwnershipService;
 import com.crapi.service.VehicleService;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.validation.Valid;
 import java.util.List;
 import java.util.UUID;
-import javax.servlet.http.HttpServletRequest;
-import javax.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -39,6 +39,19 @@ public class VehicleController {
   @Autowired VehicleService vehicleService;
 
   @Autowired VehicleOwnershipService vehicleOwnershipService;
+
+  /**
+   * @param request
+   * @return response of success and failure message creates vehicle and sends details to user
+   */
+  @PostMapping("/vehicle/register_vehicle")
+  public ResponseEntity<CRAPIResponse> registerVehicle(HttpServletRequest request) {
+    CRAPIResponse registerVehicleResponse = vehicleService.registerVehicle(request);
+    if (registerVehicleResponse != null && registerVehicleResponse.getStatus() == 200) {
+      return ResponseEntity.status(HttpStatus.OK).body(registerVehicleResponse);
+    }
+    return ResponseEntity.status(HttpStatus.FORBIDDEN).body(registerVehicleResponse);
+  }
 
   /**
    * @param vehicleDetails
