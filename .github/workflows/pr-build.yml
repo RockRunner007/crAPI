@@ -278,7 +278,7 @@ jobs:
           coverage xml -o coverage.xml
 
       - name: Publish Coverage for workshop
-        uses: orgoro/coverage@v3.2
+        uses: orgoro/coverage@v3.3
         if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
         with:
             coverageFile: services/workshop/coverage.xml
