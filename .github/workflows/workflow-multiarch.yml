@@ -67,7 +67,7 @@ jobs:
           password: ${{ secrets.DOCKERHUB_TOKEN }}
 
       - name: Build crapi-identity all platforms and push to Docker Hub
-        uses: docker/build-push-action@v3
+        uses: docker/build-push-action@v7
         with:
           context: ./services/identity
           tags: crapi/crapi-identity:${{ env.TAG_NAME }}-${{ matrix.arch_alias }}
@@ -77,7 +77,7 @@ jobs:
           cache-to: type=gha,mode=max,scope=identity-service
 
       - name: Build crapi-workshop all platforms and push to Docker Hub
-        uses: docker/build-push-action@v3
+        uses: docker/build-push-action@v7
         with:
           context: ./services/workshop
           tags: crapi/crapi-workshop:${{ env.TAG_NAME }}-${{ matrix.arch_alias }}
@@ -87,7 +87,7 @@ jobs:
           cache-to: type=gha,mode=max,scope=workshop-service
 
       - name: Build crapi-chatbot all platforms and push to Docker Hub
-        uses: docker/build-push-action@v3
+        uses: docker/build-push-action@v7
         with:
             context: ./services/chatbot
             tags: crapi/crapi-chatbot:${{ env.TAG_NAME }}-${{ matrix.arch_alias }}
@@ -97,7 +97,7 @@ jobs:
             cache-to: type=gha,mode=max,scope=chatbot-service
 
       - name: Build crapi-community all platforms and push to Docker Hub
-        uses: docker/build-push-action@v3
+        uses: docker/build-push-action@v7
         with:
           context: ./services/community
           tags: crapi/crapi-community:${{ env.TAG_NAME }}-${{ matrix.arch_alias }}
@@ -107,7 +107,7 @@ jobs:
           cache-to: type=gha,mode=max,scope=community-service
 
       - name: Build crapi-web all platforms and push to Docker Hub
-        uses: docker/build-push-action@v3
+        uses: docker/build-push-action@v7
         with:
           context: ./services/web
           tags: crapi/crapi-web:${{ env.TAG_NAME }}-${{ matrix.arch_alias }}
@@ -117,7 +117,7 @@ jobs:
           cache-to: type=gha,mode=max,scope=web-service
 
       - name: Build gateway-service all platforms and push to Docker Hub
-        uses: docker/build-push-action@v3
+        uses: docker/build-push-action@v7
         with:
           context: ./services/gateway-service
           tags: crapi/gateway-service:${{ env.TAG_NAME }}-${{ matrix.arch_alias }}
@@ -127,7 +127,7 @@ jobs:
           cache-to: type=gha,mode=max,scope=gateway-service
 
       - name: Build mailhog all platforms and push to Docker Hub
-        uses: docker/build-push-action@v3
+        uses: docker/build-push-action@v7
         with:
           context: ./services/mailhog
           tags: crapi/mailhog:${{ env.TAG_NAME }}-${{ matrix.arch_alias }}
